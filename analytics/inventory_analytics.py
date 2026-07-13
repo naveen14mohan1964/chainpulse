@@ -1,0 +1,58 @@
+"""
+Inventory Optimization — safety stock, reorder point, overstock/stockout risk
+"""
+import sys, os
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+import pandas as pd
+import numpy as np
+from data.storage import get_events_by_domain
+
+Z_SCORE_95 = 1.65  # service level factor for safety stock
+AVG_LEAD_TIME_DAYS = 7
+
+
+def load_erp_dataframe():
+    events = get_events_by_domain('erp')
+    rows = [e['payload'] for e in events]
+    df = pd.DataFrame(rows)
+    df['date'] = pd.to_datetime(df['date'])
+    return df
+
+
+def compute_inventory_positions():
+    df = load_erp_dataframe()
+    results = []
+
+    for sku, group in df.groupby('sku'):
+        group = group.sort_values('date')
+        demand_mean = group['units_demanded'].mean()
+        demand_std = group['units_demanded'].std()
+        current_stock = group['units_on_hand'].iloc[-1]
+
+        # Safety stock formula: Z * std_dev * sqrt(lead_time)
+        safety_stock = Z_SCORE_95 * demand_std * np.sqrt(AVG_LEAD_TIME_DAYS)
+        reorder_point = (demand_mean * AVG_LEAD_TIME_DAYS) + safety_stock
+
+        if current_stock < reorder_point * 0.5:
+            risk = "STOCKOUT_RISK"
+        elif current_stock > reorder_point * 2.5:
+            risk = "OVERSTOCK_RISK"
+        else:
+            risk = "HEALTHY"
+
+        results.append({
+            'sku': sku,
+            'current_stock': int(current_stock),
+            'reorder_point': round(reorder_point, 1),
+            'safety_stock': round(safety_stock, 1),
+            'risk_status': risk
+        })
+
+    return pd.DataFrame(results)
+
+
+if __name__ == "__main__":
+    positions = compute_inventory_positions()
+    print(f"Analyzed {len(positions)} SKUs")
+    print(positions)
+    print(f"\nRisk breakdown:\n{positions['risk_status'].value_counts()}")
