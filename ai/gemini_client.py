@@ -19,13 +19,22 @@ def get_client():
     return _client
 
 
-def generate(prompt, model="gemini-flash-latest"):
+def generate(prompt, model="gemini-flash-latest", max_retries=3):
     client = get_client()
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt
-    )
-    return response.text
+    last_error = None
+    for attempt in range(max_retries):
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=prompt
+            )
+            return response.text
+        except Exception as e:
+            last_error = e
+            if attempt < max_retries - 1:
+                wait = 2 ** attempt  # 1s, 2s, 4s backoff
+                time.sleep(wait)
+    raise last_error
 
 
 if __name__ == "__main__":

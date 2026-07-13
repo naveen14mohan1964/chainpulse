@@ -2,7 +2,7 @@
 ERP Mock Connector — simulates demand history, purchase orders, item master data
 """
 import sys, os, random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from data.schema import SupplyChainEvent
 
@@ -10,7 +10,7 @@ SKUS = [f"SKU-{i:04d}" for i in range(1, 21)]  # 20 SKUs
 
 def generate_erp_events(days=90):
     events = []
-    base_date = datetime.utcnow() - timedelta(days=days)
+    base_date = datetime.now(timezone.utc) - timedelta(days=days)
     for day in range(days):
         date = base_date + timedelta(days=day)
         for sku in SKUS:
