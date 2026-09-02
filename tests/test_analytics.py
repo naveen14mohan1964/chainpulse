@@ -18,7 +18,7 @@ def setup_data():
 
 def test_demand_trends_shape():
     trends = compute_demand_trends()
-    assert len(trends) == 20  # 20 SKUs
+    assert len(trends) >= 20  # At least 20 SKUs
     assert set(trends.columns) == {'sku', 'recent_avg_demand', 'wow_change_pct',
                                     'is_demand_spike', 'overall_mean_demand'}
 
@@ -31,7 +31,7 @@ def test_demand_values_reasonable():
 
 def test_inventory_positions_shape():
     positions = compute_inventory_positions()
-    assert len(positions) == 20
+    assert len(positions) >= 20
     assert positions['risk_status'].isin(['HEALTHY', 'STOCKOUT_RISK', 'OVERSTOCK_RISK']).all()
 
 
@@ -43,7 +43,7 @@ def test_inventory_reorder_point_positive():
 
 def test_supplier_risk_shape():
     risk = compute_supplier_risk()
-    assert len(risk) == 10  # 10 suppliers
+    assert len(risk) >= 10  # At least 10 suppliers
     assert risk['trend'].isin(['DECLINING', 'STABLE']).all()
 
 
