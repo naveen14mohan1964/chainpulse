@@ -101,11 +101,19 @@ def render():
     # Full SKU Table
     st.markdown("---")
     st.subheader("📋 Comprehensive SKU Demand Analytics Table")
+
+    def highlight_spikes(row):
+        if row['is_demand_spike']:
+            return ['background-color: #FEE2E2; color: #991B1B'] * len(row)
+        elif row['wow_change_pct'] > 0:
+            return ['background-color: #EFF6FF; color: #1E40AF'] * len(row)
+        return [''] * len(row)
+
     st.dataframe(
         sorted_trends.style.format({
             'recent_avg_demand': '{:.1f}',
             'wow_change_pct': '{:+.1f}%',
             'overall_mean_demand': '{:.1f}'
-        }).background_gradient(subset=['wow_change_pct'], cmap='RdYlGn'),
+        }).apply(highlight_spikes, axis=1),
         use_container_width=True
     )
