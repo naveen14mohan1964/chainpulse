@@ -1,10 +1,11 @@
 """
-Operational Screen 5: Live Multi-Domain Telemetry Ingestion & Manual Entry Hub
-Allows supply chain operators and planners to input live events manually
-or upload custom CSV datasets directly into the unified SQLite store.
+Operational Screen: Live Multi-Domain Telemetry Ingestion & Data Gateway
+Allows supply chain operators to input live events manually, upload bulk CSV datasets,
+inspect the SQLite database audit log, and export clean data bundles for Power BI Desktop.
 """
 import streamlit as st
 import pandas as pd
+import json
 from datetime import datetime, timezone
 import sys
 import os
@@ -12,11 +13,12 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..'))
 from data.schema import SupplyChainEvent
 from data.storage import store_events, get_events_by_domain, get_event_count, init_db
+from connectors.powerbi_export import generate_powerbi_dataset
 
 
 def render():
-    st.markdown('<div class="main-header">📥 Live Telemetry Ingestion & Data Entry</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Insert live operational events directly into the canonical SQLite store · bulk CSV upload · real-time analytics updates</div>', unsafe_allow_html=True)
+    st.markdown('<div class="main-header">📥 Enterprise Data Integration Hub</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Multi-domain telemetry ingestion · manual data entry · bulk CSV loader · Power BI live feed connector</div>', unsafe_allow_html=True)
 
     # Ingestion stats banner
     counts = get_event_count()
@@ -29,12 +31,13 @@ def render():
     st.markdown("---")
 
     # Ingestion Tabs
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
         "📊 Ingest ERP Demand",
         "🏭 Ingest Supplier Update",
         "🚛 Ingest Logistics Status",
-        "📂 Bulk CSV Spreadsheet Ingest",
-        "📋 Live Event Store Audit Log"
+        "📂 Bulk CSV Loader",
+        "📊 Power BI Data Feed",
+        "📋 Event Store Audit Log"
     ])
 
     # TAB 1: ERP Demand Manual Entry
@@ -196,24 +199,29 @@ def render():
             except Exception as e:
                 st.error(f"Error reading CSV file: {e}")
 
-        st.markdown("---")
-        with st.expander("📥 Download Sample CSV Templates for Ingestion"):
-            st.markdown("""
-            **ERP Sample Format:**
-            `sku,date,units_demanded,units_on_hand,unit_cost`
-            `SKU-0001,2026-09-01,85,320,120.50`
-
-            **Supplier Sample Format:**
-            `supplier_id,date,lead_time_days,on_time_delivery,fulfillment_rate,reliability_score`
-            `SUP-001,2026-09-01,5,True,0.98,0.96`
-
-            **Logistics Sample Format:**
-            `lane_id,date,shipment_id,status,delay_days,distance_km`
-            `LANE-MUM-DEL,2026-09-01,SHP-98765,in_transit,0,1400`
-            """)
-
-    # TAB 5: Live Event Store Audit Log
+    # TAB 5: Power BI Live Data Feed
     with tab5:
+        st.subheader("📊 Power BI Desktop Live Data Feed Connector")
+        st.caption("Export consolidated multi-dimensional datasets optimized for Microsoft Power BI Desktop dashboards.")
+
+        pb_data = generate_powerbi_dataset()
+        st.json(pb_data['metadata'])
+
+        st.markdown("### 📥 Download Power BI Star-Schema Datasets:")
+        pb_c1, pb_c2 = st.columns(2)
+        with pb_c1:
+            st.download_button(
+                label="📊 Download Full JSON Dataset for Power BI Web Feed",
+                data=json.dumps(pb_data, indent=2),
+                file_name="chainpulse_powerbi_feed.json",
+                mime="application/json",
+                use_container_width=True
+            )
+        with pb_c2:
+            st.info("💡 Open **Power BI Desktop** > **Get Data** > **JSON / CSV** and select this file to populate your executive reports!")
+
+    # TAB 6: Live Event Store Audit Log
+    with tab6:
         st.subheader("📋 Canonical Event Store Audit Explorer")
         st.caption("Inspect live rows stored in SQLite database (`chainpulse.db`).")
 
