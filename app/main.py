@@ -1,7 +1,7 @@
 """
 ChainPulse — Intelligent Supply Chain Management System
 Capstone Project (Topic S4-I-03) · Impact pSiddhi 3.0
-Main Streamlit Application
+Main Streamlit Application with User Authentication & Live Data Ingestion
 """
 import streamlit as st
 import sys
@@ -49,18 +49,29 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Import backend storage & pipeline
+# Import backend storage & authentication
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from data.storage import get_event_count, init_db
 from connectors.pipeline import run_pipeline
+from app.auth import is_authenticated, render_login_page, render_user_sidebar
 
 # Ensure DB initialized
 init_db()
 
+# Authentication Guard: Show Login Screen if not authenticated
+if not is_authenticated():
+    render_login_page()
+    st.stop()
+
+# --- Authenticated Application View ---
+
 # Sidebar Setup
 st.sidebar.image("https://img.icons8.com/fluency/96/supply-chain.png", width=64)
 st.sidebar.title("📦 ChainPulse")
-st.sidebar.caption("Intelligent Supply Chain Management System")
+st.sidebar.caption("Intelligent Supply Chain Management")
+
+# Render User Profile Card & Logout Button
+render_user_sidebar()
 
 # System Status indicator
 st.sidebar.markdown(
@@ -70,14 +81,15 @@ st.sidebar.markdown(
 
 st.sidebar.divider()
 
-# Navigation
+# Navigation Menu (5 Operational Screens)
 page = st.sidebar.radio(
     "Navigation Menu",
     [
         "📈 Demand Signal Dashboard",
         "📦 Inventory Position Board",
         "🚚 Supplier & Logistics Tracker",
-        "🤖 AI Insight Hub"
+        "🤖 AI Insight Hub & Copilot",
+        "📥 Live Data Ingestion & Entry"
     ]
 )
 
@@ -91,7 +103,7 @@ st.sidebar.subheader("📊 Ingested Telemetry")
 st.sidebar.text(f"• ERP Demand: {event_counts.get('erp', 0):,} events")
 st.sidebar.text(f"• Supplier Feeds: {event_counts.get('supplier', 0):,} events")
 st.sidebar.text(f"• Logistics API: {event_counts.get('logistics', 0):,} events")
-st.sidebar.caption(f"Total Unified Events: **{total_events:,}**")
+st.sidebar.caption(f"Total Canonical Events: **{total_events:,}**")
 
 if st.sidebar.button("🔄 Re-run Data Ingestion Pipeline", use_container_width=True):
     with st.sidebar.status("Ingesting 3 domains..."):
@@ -112,6 +124,9 @@ elif page == "📦 Inventory Position Board":
 elif page == "🚚 Supplier & Logistics Tracker":
     import screens.supplier_screen as screen
     screen.render()
-elif page == "🤖 AI Insight Hub":
+elif page == "🤖 AI Insight Hub & Copilot":
     import screens.insight_screen as screen
+    screen.render()
+elif page == "📥 Live Data Ingestion & Entry":
+    import screens.ingestion_screen as screen
     screen.render()
